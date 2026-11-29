@@ -78,6 +78,9 @@ button{cursor:pointer}
 .task{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:13px 14px;display:flex;gap:12px;align-items:flex-start}
 .task.owned{background:var(--mcfill)}
 .task.done{opacity:.55}
+/* «Ожидают» в общем списке «Не начато» — тёплый акцент, чтобы не путать со стартом */
+.task.waiting{background:rgba(255,176,32,.10);border-color:rgba(255,176,32,.38)}
+.task.waiting .actions select[data-act="status"]{color:var(--warn);font-weight:600}
 .cb{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:2px solid #4a4a57;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:1px;transition:.15s}
 .cb:hover{border-color:var(--acc)}
 .cb.on{background:var(--ok);border-color:var(--ok);color:#0d0d10;font-weight:700}
@@ -88,6 +91,7 @@ button{cursor:pointer}
 .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;align-items:center}
 .badge{font-size:11.5px;padding:3px 8px;border-radius:7px;background:var(--card2);color:var(--dim);border:1px solid var(--line);white-space:nowrap}
 .badge.hi{color:#ff8fa3;border-color:rgba(255,45,85,.4)}
+.badge.trk{color:#9fd3ff;border-color:rgba(80,170,255,.3)}
 .note{font-size:13px;color:var(--dim);margin-top:7px;white-space:pre-wrap;word-break:break-word}
 .actions{display:flex;gap:8px;flex:0 0 auto;align-items:center;align-self:flex-start;flex-wrap:wrap;justify-content:flex-end}
 .actions select{font-size:12.5px;padding:6px 8px;max-width:150px}
@@ -122,6 +126,8 @@ details[open] summary{margin-bottom:10px}
 [data-theme="light"] .cb.on{color:#fff}
 [data-theme="light"] .task.done .title{text-decoration-color:#a0a0aa}
 [data-theme="light"] .badge.hi{color:#c81e44}
+[data-theme="light"] .badge.trk{color:#0b62a8}
+[data-theme="light"] .task.waiting{background:rgba(255,176,32,.16);border-color:rgba(178,107,0,.35)}
 [data-theme="light"] .icon{color:#8a8a96}
 [data-theme="light"] .icon.del-confirm,[data-theme="light"] .sync.err{color:#c81e44}
 @media(max-width:640px){
@@ -229,6 +235,7 @@ const STATUSES = [
 /* старые статусы из прошлых версий и гиста → три новых */
 const STATUS_MAP = {idea:"todo", todo:"todo", doing:"todo", waiting:"waiting", done:"done", dropped:"todo"};
 const KEY = "sth_tasks_v1";
+const ALL_TAB = "*";
 const TOKEN_KEY = "sth_tasks_gh_token";
 const GIST_KEY = "sth_tasks_gist_id";
 const FILE_NAME = "sth-tasks-state.json";
@@ -375,7 +382,8 @@ function fillSelects(){
 }
 
 function matches(t){
-  if(filters.status === "done"){ if(t.status !== "done") return false; }
+  if(filters.status === "todo"){ if(t.status !== "todo" && t.status !== "waiting") return false; }
+  else if(filters.status === "done"){ if(t.status !== "done") return false; }
   else if(filters.status !== "all"){ if(t.status !== filters.status) return false; }
   if(filters.q){
     const q = filters.q.toLowerCase();
@@ -391,13 +399,22 @@ function sortTasks(a, b){
   return (b.createdAt || "").localeCompare(a.createdAt || "");
 }
 
-function taskCard(t){
+/* в «Все папки» задачи идут блоками по папкам: Общие, дальше в порядке вкладок */
+function sortAllTasks(a, b){
+  const order = t => t.track ? (state.tracks.findIndex(x => x.id === t.track) + 1) : 0;
+  const oa = order(a), ob = order(b);
+  if(oa !== ob) return oa - ob;
+  return sortTasks(a, b);
+}
+
+function taskCard(t, withTrack){
   const done = t.status === "done";
   const meta = [];
+  if(withTrack) meta.push('<span class="badge trk">' + esc(trackName(t.track) || "Общие задачи") + "</span>");
   if(t.parentTitle) meta.push('<span class="badge">↳ к «' + esc(t.parentTitle) + "»</span>");
   const stOpts = STATUSES.map(s =>
     '<option value="' + s.id + '"' + (t.status === s.id ? " selected" : "") + ">" + s.title + "</option>").join("");
-  return '<div class="task' + (done ? " done" : "") + '" data-id="' + t.id + '">' +
+  return '<div class="task' + (done ? " done" : "") + (t.status === "waiting" ? " waiting" : "") + '" data-id="' + t.id + '">' +
     '<div class="cb' + (done ? " on" : "") + '" data-act="toggle" title="Отметить выполнение"><span>' + (done ? "✓" : "") + "</span></div>" +
     '<div class="body">' +
       '<div class="title">' + esc(t.title) + "</div>" +
@@ -414,18 +431,24 @@ function taskCard(t){
   "</div>";
 }
 
+/* активная вкладка: id папки, "" = «Общие задачи», ALL_TAB = все папки сразу */
 function allGroups(){
-  return [{id:"", name:"Общие задачи", general:true}].concat(state.tracks.map(t => ({id:t.id, name:t.name})));
+  return [{id:ALL_TAB, name:"Все папки", all:true},
+          {id:"", name:"Общие задачи", general:true}].concat(state.tracks.map(t => ({id:t.id, name:t.name})));
 }
 
 function currentGroup(){
   const gs = allGroups();
-  return gs.find(g => g.id === activeTrack) || gs[0];
+  return gs.find(g => g.id === activeTrack) || gs.find(g => g.id === "") || gs[0];
+}
+
+function groupTasks(g){
+  return g.all ? state.tasks.slice() : state.tasks.filter(t => (t.track || "") === g.id);
 }
 
 function renderTabs(){
   const html = allGroups().map(g => {
-    const all = state.tasks.filter(t => (t.track || "") === g.id);
+    const all = groupTasks(g);
     const done = all.filter(t => t.status === "done").length;
     return '<div class="tab' + (g.id === activeTrack ? " on" : "") + '" data-tab="' + g.id + '">' +
       esc(g.name) + '<span class="n">' + done + "/" + all.length + "</span></div>";
@@ -436,24 +459,24 @@ function renderTabs(){
 function renderActive(){
   const box = document.getElementById("groups");
   const g = currentGroup();
-  const all = state.tasks.filter(t => (t.track || "") === g.id);
-  const vis = all.filter(matches).sort(sortTasks);
+  const all = groupTasks(g);
+  const vis = all.filter(matches).sort(g.all ? sortAllTasks : sortTasks);
   const done = all.filter(t => t.status === "done").length;
   const pct = all.length ? Math.round(done / all.length * 100) : 0;
   const head = '<div class="grp-tools">' +
     '<span class="grp-prog">Готово ' + done + " из " + all.length + "</span>" +
     '<span class="grp-bar"><i style="width:' + pct + '%"></i></span>' +
     '<span style="flex:1 1 auto"></span>' +
-    '<button class="btn ghost small" data-act="addt">＋ Задача в папку</button>' +
-    (!g.general
+    '<button class="btn ghost small" data-act="addt">' + (g.general || g.all ? "＋ Задача" : "＋ Задача в папку") + "</button>" +
+    (!g.general && !g.all
       ? '<button class="icon" data-act="renTr" title="Переименовать папку">✎</button>' +
         '<button class="icon' + (pendingTrackDelete === g.id ? " del-confirm" : "") + '" data-act="delTr" title="Удалить папку — задачи уйдут в общие">' + (pendingTrackDelete === g.id ? "удалить?" : "✕") + "</button>"
       : "") +
     "</div>";
   const body = '<div class="grp-body">' +
-    (vis.length ? vis.map(taskCard).join("") : '<div class="empty">' + (all.length ? "Ничего не подходит под фильтр" : "Здесь пока пусто — нажми ＋ Задача") + "</div>") +
+    (vis.length ? vis.map(t => taskCard(t, !!g.all)).join("") : '<div class="empty">' + (all.length ? "Ничего не подходит под фильтр" : "Здесь пока пусто — нажми ＋ Задача") + "</div>") +
     "</div>";
-  const ren = (renaming === g.id && !g.general)
+  const ren = (renaming === g.id && !g.general && !g.all)
     ? '<div class="grp-rename"><input data-ren="1" value="' + esc(g.name) + '" placeholder="Название папки"><button class="btn ghost small" data-act="renSave">Сохранить</button><button class="btn ghost small" data-act="renCancel">Отмена</button></div>'
     : "";
   box.innerHTML = '<div class="grp open" data-grp="' + g.id + '">' + head + ren + body + "</div>";
@@ -534,7 +557,10 @@ function openForm(task, presetTrack){
   f.classList.add("open");
   editingId = task ? task.id : null;
   document.getElementById("f-title").value = task ? task.title : "";
-  document.getElementById("f-track").value = task ? (task.track || "") : (presetTrack != null ? presetTrack : activeTrack);
+  const ftr = document.getElementById("f-track");
+  let folder = task ? (task.track || "") : (presetTrack != null ? presetTrack : activeTrack);
+  if(folder === ALL_TAB || !Array.prototype.some.call(ftr.options, o => o.value === folder)) folder = "";
+  ftr.value = folder;
   document.getElementById("f-note").value = task ? (task.note || "") : "";
   document.getElementById("formHint").textContent = task ? "Правка задачи" : "Новая задача";
   document.getElementById("f-title").focus();
