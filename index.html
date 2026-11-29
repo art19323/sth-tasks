@@ -234,7 +234,7 @@ const GIST_KEY = "sth_tasks_gist_id";
 const FILE_NAME = "sth-tasks-state.json";
 
 let state = null;
-let filters = {status:"active", q:""};
+let filters = {status:"all", q:""};
 let editingId = null;
 let activeTrack = "";
 let pendingDelete = null;
@@ -361,7 +361,6 @@ function renderStats(){
 function renderStatusChips(){
   const box = document.getElementById("statusChips");
   const opts = [
-    {id:"active", title:"Активные"},
     {id:"todo", title:"Не начато"},
     {id:"waiting", title:"Ожидают"},
     {id:"done", title:"Готово"},
@@ -376,8 +375,7 @@ function fillSelects(){
 }
 
 function matches(t){
-  if(filters.status === "active"){ if(t.status === "done") return false; }
-  else if(filters.status === "done"){ if(t.status !== "done") return false; }
+  if(filters.status === "done"){ if(t.status !== "done") return false; }
   else if(filters.status !== "all"){ if(t.status !== filters.status) return false; }
   if(filters.q){
     const q = filters.q.toLowerCase();
