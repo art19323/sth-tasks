@@ -57,6 +57,20 @@ button{cursor:pointer}
 .grp-bar i{display:block;height:100%;background:var(--ok)}
 .grp-head .icon{flex:0 0 auto}
 .grp-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.grp-tools{display:flex;align-items:center;gap:10px;padding:10px 12px;flex-wrap:wrap}
+.grp-tools .grp-bar{width:70px}
+
+/* ---- вкладки папок ---- */
+.tabs-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex:1 1 200px;min-width:0;padding:2px}
+.tabs::-webkit-scrollbar{height:0}
+.tab{white-space:nowrap;border:1px solid var(--line);background:var(--card2);color:#c9c9d4;border-radius:10px;padding:7px 12px;font-size:13.5px;cursor:pointer;user-select:none}
+.tab:hover{border-color:#4a4a57}
+.tab.on{border-color:#5a5b66;color:#fff;background:#2c2d36;font-weight:600}
+.tab .n{color:var(--dim);font-size:11.5px;margin-left:6px}
+.tab.on .n{color:#c9c9d4}
+.tab.add{border-style:dashed;color:var(--dim)}
+[data-theme="light"] .tab.add{color:#6a6a76}
 .grp-body .empty{padding:16px 6px;font-size:13px}
 .grp-rename{padding:0 14px 12px;display:flex;gap:8px;flex-wrap:wrap}
 .grp-rename input{flex:1 1 160px}
@@ -75,7 +89,7 @@ button{cursor:pointer}
 .badge{font-size:11.5px;padding:3px 8px;border-radius:7px;background:var(--card2);color:var(--dim);border:1px solid var(--line);white-space:nowrap}
 .badge.hi{color:#ff8fa3;border-color:rgba(255,45,85,.4)}
 .note{font-size:13px;color:var(--dim);margin-top:7px;white-space:pre-wrap;word-break:break-word}
-.actions{display:flex;gap:8px;flex:0 0 auto;align-items:center;align-self:flex-start}
+.actions{display:flex;gap:8px;flex:0 0 auto;align-items:center;align-self:flex-start;flex-wrap:wrap;justify-content:flex-end}
 .actions select{font-size:12.5px;padding:6px 8px;max-width:150px}
 .icon{background:none;border:none;color:#6b6b78;font-size:16px;padding:4px 4px;cursor:pointer;line-height:1}
 .icon:hover{color:var(--txt)}
@@ -98,6 +112,9 @@ details[open] summary{margin-bottom:10px}
 [data-theme="light"] .chip{color:#3a3a44}
 [data-theme="light"] .chip:hover{border-color:#c2c3cc}
 [data-theme="light"] .chip.on{color:#16161c;background:#dcdee5;border-color:#a3a4ae;font-weight:600}
+[data-theme="light"] .tab{color:#3a3a44}
+[data-theme="light"] .tab:hover{border-color:#c2c3cc}
+[data-theme="light"] .tab.on{color:#16161c;background:#dcdee5;border-color:#a3a4ae}
 [data-theme="light"] input:focus,[data-theme="light"] select:focus,[data-theme="light"] textarea:focus{border-color:#b9bac4}
 [data-theme="light"] input::placeholder,[data-theme="light"] textarea::placeholder{color:#9a9aa6}
 [data-theme="light"] .btn.ghost,[data-theme="light"] .theme-btn{color:#3a3a44}
@@ -110,13 +127,14 @@ details[open] summary{margin-bottom:10px}
 @media(max-width:640px){
   .wrap{padding:20px 12px 80px}
   .stats{grid-template-columns:repeat(2,1fr);gap:8px}
-  #typeFilter,#search,#addToggle,#trackToggle{flex:1 1 100%;width:100%}
+  #search,#addToggle{flex:1 1 100%;width:100%}
   input,select,textarea{max-width:100%}
   .grid2,.grid3{grid-template-columns:1fr}
   .task{flex-wrap:wrap;padding:12px}
   .actions{width:100%;justify-content:flex-end;margin-top:2px}
-  .actions select{max-width:150px}
+  .actions select{max-width:46%}
   h1{font-size:22px}
+  .tabs{flex-wrap:wrap;overflow:visible}
   .grp-head{padding:10px 12px;gap:6px}
   .grp-name{font-size:15px;flex:1 1 100px}
   .grp-prog{font-size:11.5px}
@@ -134,47 +152,39 @@ details[open] summary{margin-bottom:10px}
 
   <div class="stats">
     <div class="stat"><div class="v" id="st-total">0</div><div class="l">Всего</div></div>
-    <div class="stat"><div class="v" id="st-active">0</div><div class="l">В работе</div></div>
-    <div class="stat"><div class="v" id="st-wait">0</div><div class="l">Ждут</div></div>
-    <div class="stat"><div class="v" id="st-done">0</div><div class="l">Сделано</div></div>
+    <div class="stat"><div class="v" id="st-active">0</div><div class="l">Не начато</div></div>
+    <div class="stat"><div class="v" id="st-wait">0</div><div class="l">Ожидают</div></div>
+    <div class="stat"><div class="v" id="st-done">0</div><div class="l">Готово</div></div>
   </div>
 
   <div class="panel">
     <div class="filters">
       <div>
-        <div class="lbl">Кто отвечает</div>
-        <div class="row" id="memberChips"></div>
-      </div>
-      <div>
         <div class="lbl">Статус</div>
         <div class="row" id="statusChips"></div>
       </div>
       <div class="row">
-        <select id="typeFilter" class="search" style="flex:0 0 auto"></select>
         <input id="search" class="search" placeholder="Поиск по названию, заметке">
-        <button class="btn ghost" id="trackToggle">＋ Трек</button>
         <button class="btn" id="addToggle">＋ Задача</button>
-      </div>
-      <div class="row" id="trackForm" style="display:none">
-        <input id="newTrack" placeholder="Название трека — станет отдельной папкой" style="flex:1;min-width:160px" autocomplete="off">
-        <button class="btn ghost small" id="saveTrack">Создать папку</button>
       </div>
     </div>
   </div>
 
+  <div class="panel" style="padding:10px">
+    <div class="tabs-row">
+      <div class="tabs" id="tabs"></div>
+    </div>
+    <div class="row" id="trackForm" style="display:none;margin-top:10px">
+      <input id="newTrack" placeholder="Название папки — например, трек" style="flex:1;min-width:160px" autocomplete="off">
+      <button class="btn ghost small" id="saveTrack">Создать</button>
+    </div>
+  </div>
+
   <div class="panel form" id="form">
+    <input id="f-title" placeholder="Название задачи" autocomplete="off">
     <div class="grid2">
-      <input id="f-title" placeholder="Название задачи" autocomplete="off">
-      <select id="f-assignee"></select>
-    </div>
-    <div class="grid3">
-      <select id="f-type"></select>
       <select id="f-track"></select>
-      <select id="f-priority"></select>
-    </div>
-    <div class="grid2">
-      <select id="f-status"></select>
-      <div class="hint" id="formTrackHint" style="align-self:center">Папка = трек</div>
+      <div class="hint" id="formTrackHint" style="align-self:center">Папка задачи</div>
     </div>
     <textarea id="f-note" rows="2" placeholder="Заметка (необязательно)"></textarea>
     <div class="row">
@@ -187,15 +197,8 @@ details[open] summary{margin-bottom:10px}
   <div id="groups"></div>
 
   <details class="panel" style="margin-top:16px">
-    <summary>Люди и синхронизация</summary>
-    <div class="lbl">Добавить человека</div>
-    <div class="member-add">
-      <input id="newMember" placeholder="Имя" autocomplete="off" style="flex:1">
-      <button class="btn ghost small" id="addMember">Добавить</button>
-    </div>
-    <div class="hint" id="membersHint" style="margin-top:10px"></div>
-
-    <div class="lbl" style="margin-top:18px">Google-гист для синхронизации</div>
+    <summary>Синхронизация</summary>
+    <div class="lbl">Google-гист для синхронизации</div>
     <div class="grid2">
       <input id="ghToken" type="password" placeholder="Токен GitHub (repo + gist)" autocomplete="off">
       <input id="ghGist" placeholder="ID гиста (можно оставить пустым)" autocomplete="off">
@@ -218,43 +221,25 @@ details[open] summary{margin-bottom:10px}
 <script>
 "use strict";
 
-const TYPES = [
-  {id:"writing", title:"Сочинение"},
-  {id:"recording", title:"Запись"},
-  {id:"release", title:"Релиз"},
-  {id:"video", title:"Видео"},
-  {id:"social", title:"Соцсети"},
-  {id:"promo", title:"Продвижение"},
-  {id:"money", title:"Деньги и права"},
-  {id:"live", title:"Живые"},
-  {id:"gear", title:"Техника"}
-];
 const STATUSES = [
-  {id:"idea", title:"Идея"},
-  {id:"todo", title:"К выполнению"},
-  {id:"doing", title:"В работе"},
-  {id:"waiting", title:"Ждём не меня"},
-  {id:"done", title:"Сделано"},
-  {id:"dropped", title:"Отложено"}
+  {id:"todo", title:"Не начато"},
+  {id:"waiting", title:"Ожидают"},
+  {id:"done", title:"Готово"}
 ];
-const PRIORITIES = [
-  {id:"high", title:"Высокий"},
-  {id:"normal", title:"Обычный"},
-  {id:"low", title:"Низкий"}
-];
-const COLORS = ["#ff2d55","#3ddc84","#5aa9ff","#ffb020","#b388ff","#26d0ce","#ff8fa3","#9ccc65"];
+/* старые статусы из прошлых версий и гиста → три новых */
+const STATUS_MAP = {idea:"todo", todo:"todo", doing:"todo", waiting:"waiting", done:"done", dropped:"todo"};
 const KEY = "sth_tasks_v1";
 const TOKEN_KEY = "sth_tasks_gh_token";
 const GIST_KEY = "sth_tasks_gist_id";
 const FILE_NAME = "sth-tasks-state.json";
 
 let state = null;
-let filters = {member:"all", status:"active", type:"all", q:""};
+let filters = {status:"active", q:""};
 let editingId = null;
+let activeTrack = "";
 let pendingDelete = null;
 let pendingTrackDelete = null;
 let renaming = null;
-let collapsed = {};
 let remoteStamp = null;
 let saveTimer = null;
 
@@ -264,13 +249,7 @@ function todayISO(){ const d=new Date(); return [d.getFullYear(), String(d.getMo
 
 function defaultState(){
   return {
-    app:"sth-tasks", version:2, updatedAt:nowISO(),
-    members:[
-      {id:"artem", name:"Артём", color:COLORS[1]},
-      {id:"sasha", name:"Саша", color:COLORS[0]},
-      {id:"andrey", name:"Андрей", color:COLORS[2]},
-      {id:"max", name:"Макс", color:COLORS[3]}
-    ],
+    app:"sth-tasks", version:3, updatedAt:nowISO(),
     tracks:[],
     tasks:[]
   };
@@ -279,9 +258,9 @@ function defaultState(){
 function seedTasks(){
   const t = nowISO();
   return [
-    {id:"music-001", title:"Подвести итоги после выпуска трека за месяц", type:"promo", track:"", priority:"normal", status:"todo", assignee:"artem", note:"Итоги за месяц после выпуска: стримы, охваты, отклик, что сработало из промо.", createdAt:t, updatedAt:t},
-    {id:"music-002", title:"Что с ними сделать", type:"", track:"", priority:"normal", status:"todo", assignee:"artem", note:"", createdAt:t, updatedAt:t},
-    {id:"music-003", title:"Встреча с Арсением", type:"live", track:"", priority:"normal", status:"todo", assignee:"artem", note:"", createdAt:t, updatedAt:t}
+    {id:"music-001", title:"Подвести итоги после выпуска трека за месяц", track:"", status:"todo", note:"Итоги за месяц после выпуска: стримы, охваты, отклик, что сработало из промо.", createdAt:t, updatedAt:t},
+    {id:"music-002", title:"Что с ними сделать", track:"", status:"todo", note:"", createdAt:t, updatedAt:t},
+    {id:"music-003", title:"Встреча с Арсением", track:"", status:"todo", note:"", createdAt:t, updatedAt:t}
   ];
 }
 
@@ -329,30 +308,25 @@ function ensureTrackIn(d, name){
 }
 
 function migrate(d){
-  d.members = Array.isArray(d.members) && d.members.length ? d.members : defaultState().members;
   d.tracks = Array.isArray(d.tracks) ? d.tracks : [];
   d.tasks = Array.isArray(d.tasks) ? d.tasks : [];
   d.tasks.forEach(t => {
     if(!t.id) t.id = uid("task");
-    if(!t.priority) t.priority = "normal";
-    if(!t.status) t.status = "todo";
-    if(!t.type) t.type = "";
-    if(!t.assignee) t.assignee = "";
+    if(!t.status || !STATUSES.some(s => s.id === t.status)) t.status = STATUS_MAP[t.status] || "todo";
     if(!t.createdAt) t.createdAt = nowISO();
     if(!t.updatedAt) t.updatedAt = t.createdAt;
     if(t.track && !d.tracks.some(tr => tr.id === t.track)) t.track = ensureTrackIn(d, t.track);
     if(!t.track) t.track = "";
+    /* ответственных, типы и приоритеты убрали из модели — чистим старые поля */
+    delete t.assignee;
+    delete t.type;
+    delete t.priority;
     delete t.due;
     delete t.time;
   });
-  if(!d.colorSwap){
-    d.members.forEach(m => {
-      if(m.id === "artem") m.color = COLORS[1];
-      if(m.id === "sasha") m.color = COLORS[0];
-    });
-    d.colorSwap = 1;
-  }
-  d.version = 2;
+  delete d.members;
+  delete d.colorSwap;
+  d.version = 3;
   d.app = "sth-tasks";
   return d;
 }
@@ -370,23 +344,12 @@ function touch(){
 
 /* ---------- rendering ---------- */
 
-function typeTitle(id){ const t = TYPES.find(x => x.id === id); return t ? t.title : ""; }
-function memberById(id){ return state.members.find(m => m.id === id); }
-function memberColor(id){ const m = memberById(id); return m ? m.color : "#4a4a57"; }
-function memberName(id){ const m = memberById(id); return m ? m.name : "Не назначено"; }
 function trackName(id){ if(!id) return ""; const t = state.tracks.find(x => x.id === id); return t ? t.name : ""; }
-function rgbaOf(hex, a){
-  let h = String(hex || "#4a4a57").replace("#", "");
-  if(h.length === 3) h = h.split("").map(c => c + c).join("");
-  const n = parseInt(h, 16);
-  if(isNaN(n)) return "rgba(74,74,87," + a + ")";
-  return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
-}
 
 function renderStats(){
   const all = state.tasks;
   document.getElementById("st-total").textContent = all.length;
-  document.getElementById("st-active").textContent = all.filter(t => t.status === "doing").length;
+  document.getElementById("st-active").textContent = all.filter(t => t.status === "todo").length;
   document.getElementById("st-wait").textContent = all.filter(t => t.status === "waiting").length;
   document.getElementById("st-done").textContent = all.filter(t => t.status === "done").length;
   const u = new Date(state.updatedAt);
@@ -395,76 +358,30 @@ function renderStats(){
     " · треков: " + state.tracks.length;
 }
 
-function renderMemberChips(){
-  const box = document.getElementById("memberChips");
-  const counts = {};
-  let active = 0;
-  state.tasks.forEach(t => {
-    if(t.status === "done" || t.status === "dropped") return;
-    active++;
-    const k = t.assignee || "";
-    counts[k] = (counts[k]||0) + 1;
-  });
-  const num = n => n > 0 ? '<span class="n">' + n + "</span>" : "";
-  let html = '<div class="chip' + (filters.member === "all" ? " on" : "") + '" data-member="all">Все' + num(active) + "</div>";
-  state.members.forEach(m => {
-    html += '<div class="chip' + (filters.member === m.id ? " on" : "") + '" data-member="' + m.id + '">' +
-            '<span class="person"><span class="dot" style="background:' + m.color + '"></span>' + m.name + "</span>" +
-            num(counts[m.id]||0) + "</div>";
-  });
-  if(counts[""]) html += '<div class="chip' + (filters.member === "none" ? " on" : "") + '" data-member="none">Без ответственного' + num(counts[""]) + "</div>";
-  box.innerHTML = html;
-}
-
 function renderStatusChips(){
   const box = document.getElementById("statusChips");
   const opts = [
     {id:"active", title:"Активные"},
-    {id:"doing", title:"В работе"},
-    {id:"waiting", title:"Ждут"},
-    {id:"done", title:"Сделано"},
+    {id:"todo", title:"Не начато"},
+    {id:"waiting", title:"Ожидают"},
+    {id:"done", title:"Готово"},
     {id:"all", title:"Все"}
   ];
   box.innerHTML = opts.map(o => '<div class="chip' + (filters.status === o.id ? " on" : "") + '" data-status="' + o.id + '">' + o.title + "</div>").join("");
 }
 
 function fillSelects(){
-  const tf = document.getElementById("typeFilter");
-  tf.innerHTML = '<option value="all">Все типы</option>' + TYPES.map(t => '<option value="' + t.id + '">' + t.title + "</option>").join("");
-  tf.value = filters.type;
-
-  const fa = document.getElementById("f-assignee");
-  fa.innerHTML = '<option value="">Не назначено</option>' + state.members.map(m => '<option value="' + m.id + '">' + m.name + "</option>").join("");
-
-  const ft = document.getElementById("f-type");
-  ft.innerHTML = '<option value="">Без типа</option>' + TYPES.map(t => '<option value="' + t.id + '">' + t.title + "</option>").join("");
-
-  const fp = document.getElementById("f-priority");
-  fp.innerHTML = PRIORITIES.map(p => '<option value="' + p.id + '">' + p.title + "</option>").join("");
-  fp.value = "normal";
-
-  const fs = document.getElementById("f-status");
-  fs.innerHTML = STATUSES.map(s => '<option value="' + s.id + '">' + s.title + "</option>").join("");
-  fs.value = "todo";
-
   const ftr = document.getElementById("f-track");
   ftr.innerHTML = '<option value="">Общие задачи</option>' + state.tracks.map(t => '<option value="' + t.id + '">' + esc(t.name) + "</option>").join("");
-
-  document.getElementById("membersHint").textContent = "Сейчас в списке: " + state.members.map(m => m.name).join(", ");
 }
 
 function matches(t){
-  if(filters.member !== "all"){
-    if(filters.member === "none"){ if(t.assignee) return false; }
-    else if(t.assignee !== filters.member) return false;
-  }
-  if(filters.status === "active"){ if(t.status === "done" || t.status === "dropped") return false; }
+  if(filters.status === "active"){ if(t.status === "done") return false; }
   else if(filters.status === "done"){ if(t.status !== "done") return false; }
   else if(filters.status !== "all"){ if(t.status !== filters.status) return false; }
-  if(filters.type !== "all" && t.type !== filters.type) return false;
   if(filters.q){
     const q = filters.q.toLowerCase();
-    const hay = [t.title, t.note, typeTitle(t.type), memberName(t.assignee), trackName(t.track), t.parentTitle].filter(Boolean).join(" ").toLowerCase();
+    const hay = [t.title, t.note, t.parentTitle].filter(Boolean).join(" ").toLowerCase();
     if(hay.indexOf(q) < 0) return false;
   }
   return true;
@@ -473,25 +390,16 @@ function matches(t){
 function sortTasks(a, b){
   const doneA = a.status === "done" ? 1 : 0, doneB = b.status === "done" ? 1 : 0;
   if(doneA !== doneB) return doneA - doneB;
-  const pr = {high:0, normal:1, low:2};
-  const pa = pr[a.priority] ?? 1, pb = pr[b.priority] ?? 1;
-  if(pa !== pb) return pa - pb;
   return (b.createdAt || "").localeCompare(a.createdAt || "");
 }
 
 function taskCard(t){
   const done = t.status === "done";
   const meta = [];
-  if(t.type) meta.push('<span class="badge">' + typeTitle(t.type) + "</span>");
-  if(t.priority === "high") meta.push('<span class="badge hi">Высокий</span>');
-  else if(t.priority === "low") meta.push('<span class="badge">Низкий</span>');
-  if(t.status === "waiting") meta.push('<span class="badge">Ждём не меня</span>');
   if(t.parentTitle) meta.push('<span class="badge">↳ к «' + esc(t.parentTitle) + "»</span>");
-  const opts = '<option value="">Не назначено</option>' + state.members.map(m =>
-    '<option value="' + m.id + '"' + (t.assignee === m.id ? " selected" : "") + ">" + m.name + "</option>").join("");
-  const mc = t.assignee ? memberColor(t.assignee) : "";
-  const ownerAttr = ' class="task' + (done ? " done" : "") + (mc ? ' owned" style="--mcfill:' + rgbaOf(mc, .13) + '"' : '"');
-  return '<div' + ownerAttr + ' data-id="' + t.id + '">' +
+  const stOpts = STATUSES.map(s =>
+    '<option value="' + s.id + '"' + (t.status === s.id ? " selected" : "") + ">" + s.title + "</option>").join("");
+  return '<div class="task' + (done ? " done" : "") + '" data-id="' + t.id + '">' +
     '<div class="cb' + (done ? " on" : "") + '" data-act="toggle" title="Отметить выполнение"><span>' + (done ? "✓" : "") + "</span></div>" +
     '<div class="body">' +
       '<div class="title">' + esc(t.title) + "</div>" +
@@ -499,7 +407,7 @@ function taskCard(t){
       (t.note ? '<div class="note">' + esc(t.note) + "</div>" : "") +
     "</div>" +
     '<div class="actions">' +
-      '<select data-act="assign">' + opts + "</select>" +
+      '<select data-act="status" title="Статус">' + stOpts + "</select>" +
       '<button class="icon" data-act="edit" title="Изменить">✎</button>' +
       (pendingDelete === t.id
         ? '<button class="icon del-confirm" data-act="del" title="Нажми ещё раз">удалить?</button>'
@@ -508,50 +416,56 @@ function taskCard(t){
   "</div>";
 }
 
-function groupBox(g){
+function allGroups(){
+  return [{id:"", name:"Общие задачи", general:true}].concat(state.tracks.map(t => ({id:t.id, name:t.name})));
+}
+
+function currentGroup(){
+  const gs = allGroups();
+  return gs.find(g => g.id === activeTrack) || gs[0];
+}
+
+function renderTabs(){
+  const html = allGroups().map(g => {
+    const all = state.tasks.filter(t => (t.track || "") === g.id);
+    const done = all.filter(t => t.status === "done").length;
+    return '<div class="tab' + (g.id === activeTrack ? " on" : "") + '" data-tab="' + g.id + '">' +
+      esc(g.name) + '<span class="n">' + done + "/" + all.length + "</span></div>";
+  }).join("");
+  document.getElementById("tabs").innerHTML = html + '<div class="tab add" data-tab-add="1">＋ Папка</div>';
+}
+
+function renderActive(){
+  const box = document.getElementById("groups");
+  const g = currentGroup();
   const all = state.tasks.filter(t => (t.track || "") === g.id);
   const vis = all.filter(matches).sort(sortTasks);
   const done = all.filter(t => t.status === "done").length;
   const pct = all.length ? Math.round(done / all.length * 100) : 0;
-  const open = !collapsed[g.id];
-  let head = '<div class="grp-head" data-act="grpHead">' +
-    '<span class="grp-caret">' + (open ? "▾" : "▸") + "</span>" +
-    '<span class="grp-name">' + esc(g.name) + "</span>" +
-    '<span class="grp-prog">' + done + " / " + all.length + "</span>" +
+  const head = '<div class="grp-tools">' +
+    '<span class="grp-prog">Готово ' + done + " из " + all.length + "</span>" +
     '<span class="grp-bar"><i style="width:' + pct + '%"></i></span>' +
-    '<button class="icon" data-act="addt" title="Добавить задачу в эту папку">＋</button>' +
-    (!g.general ? '<button class="icon" data-act="renTr" title="Переименовать трек">✎</button>' +
-                  '<button class="icon' + (pendingTrackDelete === g.id ? " del-confirm" : "") + '" data-act="delTr" title="Удалить папку — задачи уйдут в общие">' + (pendingTrackDelete === g.id ? "удалить?" : "✕") + "</button>" : "") +
+    '<span style="flex:1 1 auto"></span>' +
+    '<button class="btn ghost small" data-act="addt">＋ Задача в папку</button>' +
+    (!g.general
+      ? '<button class="icon" data-act="renTr" title="Переименовать папку">✎</button>' +
+        '<button class="icon' + (pendingTrackDelete === g.id ? " del-confirm" : "") + '" data-act="delTr" title="Удалить папку — задачи уйдут в общие">' + (pendingTrackDelete === g.id ? "удалить?" : "✕") + "</button>"
+      : "") +
     "</div>";
   const body = '<div class="grp-body">' +
-    (vis.length ? vis.map(taskCard).join("") : '<div class="empty">' + (all.length ? "Ничего не подходит под фильтр" : "Здесь пока пусто — нажми ＋") + "</div>") +
+    (vis.length ? vis.map(taskCard).join("") : '<div class="empty">' + (all.length ? "Ничего не подходит под фильтр" : "Здесь пока пусто — нажми ＋ Задача") + "</div>") +
     "</div>";
-  const ren = renaming === g.id
-    ? '<div class="grp-rename"><input data-ren="1" value="' + esc(g.name) + '" placeholder="Название трека"><button class="btn ghost small" data-act="renSave">Сохранить</button><button class="btn ghost small" data-act="renCancel">Отмена</button></div>'
+  const ren = (renaming === g.id && !g.general)
+    ? '<div class="grp-rename"><input data-ren="1" value="' + esc(g.name) + '" placeholder="Название папки"><button class="btn ghost small" data-act="renSave">Сохранить</button><button class="btn ghost small" data-act="renCancel">Отмена</button></div>'
     : "";
-  return '<div class="grp' + (open ? " open" : "") + '" data-grp="' + g.id + '">' + head + ren + (open ? body : "") + "</div>";
-}
-
-function renderGroups(){
-  const box = document.getElementById("groups");
-  const filtering = !!filters.q || filters.type !== "all" || filters.member !== "all";
-  const groups = [{id:"", name:"Общие задачи", general:true}].concat(state.tracks.map(t => ({id:t.id, name:t.name})));
-  let html = "";
-  groups.forEach(g => {
-    const all = state.tasks.filter(t => (t.track || "") === g.id);
-    const vis = all.filter(matches);
-    if(!vis.length && filtering) return;
-    html += groupBox(g);
-  });
-  box.innerHTML = html || '<div class="empty">Ничего не найдено.</div>';
+  box.innerHTML = '<div class="grp open" data-grp="' + g.id + '">' + head + ren + body + "</div>";
 }
 
 function render(){
   renderStats();
-  renderMemberChips();
   renderStatusChips();
-  document.getElementById("typeFilter").value = filters.type;
-  renderGroups();
+  renderTabs();
+  renderActive();
 }
 
 function esc(s){
@@ -569,10 +483,11 @@ function toggleTask(id){
   touch();
 }
 
-function assignTask(id, memberId){
+function setStatus(id, status){
   const t = state.tasks.find(x => x.id === id);
-  if(!t || t.assignee === memberId) return;
-  t.assignee = memberId;
+  if(!t || t.status === status) return;
+  t.status = status;
+  t.doneAt = status === "done" ? nowISO() : null;
   t.updatedAt = nowISO();
   touch();
 }
@@ -580,8 +495,8 @@ function assignTask(id, memberId){
 function deleteTask(id){
   if(pendingDelete !== id){
     pendingDelete = id;
-    renderGroups();
-    setTimeout(() => { if(pendingDelete === id){ pendingDelete = null; renderGroups(); } }, 4000);
+    renderActive();
+    setTimeout(() => { if(pendingDelete === id){ pendingDelete = null; renderActive(); } }, 4000);
     return;
   }
   pendingDelete = null;
@@ -592,14 +507,14 @@ function deleteTask(id){
 function deleteTrack(id){
   if(pendingTrackDelete !== id){
     pendingTrackDelete = id;
-    renderGroups();
-    setTimeout(() => { if(pendingTrackDelete === id){ pendingTrackDelete = null; renderGroups(); } }, 4000);
+    renderActive();
+    setTimeout(() => { if(pendingTrackDelete === id){ pendingTrackDelete = null; renderActive(); } }, 4000);
     return;
   }
   pendingTrackDelete = null;
   state.tasks.forEach(t => { if(t.track === id) t.track = ""; });
   state.tracks = state.tracks.filter(t => t.id !== id);
-  delete collapsed[id];
+  if(activeTrack === id) activeTrack = "";
   fillSelects();
   touch();
 }
@@ -611,7 +526,7 @@ function addTrack(){
   const id = ensureTrack(name);
   inp.value = "";
   document.getElementById("trackForm").style.display = "none";
-  collapsed[id] = false;
+  activeTrack = id;
   fillSelects();
   touch();
 }
@@ -621,11 +536,7 @@ function openForm(task, presetTrack){
   f.classList.add("open");
   editingId = task ? task.id : null;
   document.getElementById("f-title").value = task ? task.title : "";
-  document.getElementById("f-assignee").value = task ? (task.assignee || "") : (state.members[0] ? state.members[0].id : "");
-  document.getElementById("f-type").value = task ? (task.type || "") : "";
-  document.getElementById("f-priority").value = task ? (task.priority || "normal") : "normal";
-  document.getElementById("f-track").value = task ? (task.track || "") : (presetTrack || "");
-  document.getElementById("f-status").value = task ? (task.status || "todo") : "todo";
+  document.getElementById("f-track").value = task ? (task.track || "") : (presetTrack != null ? presetTrack : activeTrack);
   document.getElementById("f-note").value = task ? (task.note || "") : "";
   document.getElementById("formHint").textContent = task ? "Правка задачи" : "Новая задача";
   document.getElementById("f-title").focus();
@@ -641,34 +552,17 @@ function saveForm(){
   if(!title){ document.getElementById("f-title").focus(); return; }
   const data = {
     title: title,
-    assignee: document.getElementById("f-assignee").value,
-    type: document.getElementById("f-type").value,
     track: document.getElementById("f-track").value,
-    priority: document.getElementById("f-priority").value,
-    status: document.getElementById("f-status").value,
     note: document.getElementById("f-note").value.trim()
   };
   if(editingId){
     const t = state.tasks.find(x => x.id === editingId);
     Object.assign(t, data, {updatedAt: nowISO()});
   } else {
-    const t = Object.assign({id: uid("task"), createdAt: nowISO(), updatedAt: nowISO()}, data);
-    if(t.status === "done") t.doneAt = nowISO();
+    const t = Object.assign({id: uid("task"), status:"todo", createdAt: nowISO(), updatedAt: nowISO()}, data);
     state.tasks.unshift(t);
   }
   closeForm();
-  touch();
-}
-
-function addMember(){
-  const inp = document.getElementById("newMember");
-  const name = inp.value.trim();
-  if(!name) return;
-  if(state.members.some(m => m.name.toLowerCase() === name.toLowerCase())){ inp.value = ""; return; }
-  const id = "m-" + name.toLowerCase().replace(/[^a-zа-я0-9]/gi, "").slice(0, 10) + "-" + Math.random().toString(36).slice(2,4);
-  state.members.push({id: id, name: name, color: COLORS[state.members.length % COLORS.length]});
-  inp.value = "";
-  fillSelects();
   touch();
 }
 
@@ -824,10 +718,17 @@ function init(){
 
   document.getElementById("themeBtn").addEventListener("click", toggleTheme);
 
-  document.getElementById("memberChips").addEventListener("click", e => {
-    const chip = e.target.closest("[data-member]");
-    if(!chip) return;
-    filters.member = chip.dataset.member;
+  document.getElementById("tabs").addEventListener("click", e => {
+    if(e.target.closest("[data-tab-add]")){
+      const tf = document.getElementById("trackForm");
+      const show = tf.style.display === "none";
+      tf.style.display = show ? "flex" : "none";
+      if(show) document.getElementById("newTrack").focus();
+      return;
+    }
+    const tab = e.target.closest("[data-tab]");
+    if(!tab) return;
+    activeTrack = tab.dataset.tab;
     render();
   });
 
@@ -838,27 +739,15 @@ function init(){
     render();
   });
 
-  document.getElementById("typeFilter").addEventListener("change", e => {
-    filters.type = e.target.value;
-    renderGroups();
-  });
-
   document.getElementById("search").addEventListener("input", e => {
     filters.q = e.target.value.trim();
-    renderGroups();
+    renderActive();
   });
 
   document.getElementById("addToggle").addEventListener("click", () => {
     const f = document.getElementById("form");
     if(f.classList.contains("open") && !editingId) closeForm();
     else openForm(null, null);
-  });
-
-  document.getElementById("trackToggle").addEventListener("click", () => {
-    const tf = document.getElementById("trackForm");
-    const show = tf.style.display === "none";
-    tf.style.display = show ? "flex" : "none";
-    if(show) document.getElementById("newTrack").focus();
   });
 
   document.getElementById("saveTrack").addEventListener("click", addTrack);
@@ -883,15 +772,9 @@ function init(){
     const act = btn.dataset.act;
     const card = e.target.closest(".task");
 
-    if(act === "grpHead"){
-      if(e.target.closest("button")) return;
-      collapsed[gid] = !collapsed[gid];
-      renderGroups();
-      return;
-    }
     if(act === "addt"){ openForm(null, gid); return; }
-    if(act === "renTr"){ renaming = gid; renderGroups(); const r = document.querySelector("[data-ren]"); if(r){ r.focus(); r.select(); } return; }
-    if(act === "renCancel"){ renaming = null; renderGroups(); return; }
+    if(act === "renTr"){ renaming = gid; renderActive(); const r = document.querySelector("[data-ren]"); if(r){ r.focus(); r.select(); } return; }
+    if(act === "renCancel"){ renaming = null; renderActive(); return; }
     if(act === "renSave"){
       const inp = document.querySelector("[data-ren]");
       const name = inp ? inp.value.trim() : "";
@@ -911,11 +794,9 @@ function init(){
   });
 
   document.getElementById("groups").addEventListener("change", e => {
-    const sel = e.target.closest('[data-act="assign"]');
-    if(!sel) return;
     const card = e.target.closest(".task");
     if(!card) return;
-    assignTask(card.dataset.id, sel.value);
+    if(e.target.matches('[data-act="status"]')){ setStatus(card.dataset.id, e.target.value); return; }
   });
 
   document.getElementById("groups").addEventListener("keydown", e => {
@@ -926,11 +807,8 @@ function init(){
       const btn = document.querySelector('[data-act="renSave"]');
       if(btn) btn.click();
     }
-    if(e.key === "Escape"){ renaming = null; renderGroups(); }
+    if(e.key === "Escape"){ renaming = null; renderActive(); }
   });
-
-  document.getElementById("addMember").addEventListener("click", addMember);
-  document.getElementById("newMember").addEventListener("keydown", e => { if(e.key === "Enter") addMember(); });
 
   document.getElementById("syncSave").addEventListener("click", saveAccess);
   document.getElementById("syncPull").addEventListener("click", () => pullGist(true));
