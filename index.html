@@ -61,16 +61,29 @@ button{cursor:pointer}
 .grp-tools .grp-bar{width:70px}
 
 /* ---- вкладки папок ---- */
-.tabs-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.tabs{display:flex;gap:6px;overflow-x:auto;flex:1 1 200px;min-width:0;padding:2px}
-.tabs::-webkit-scrollbar{height:0}
-.tab{white-space:nowrap;border:1px solid var(--line);background:var(--card2);color:#c9c9d4;border-radius:10px;padding:7px 12px;font-size:13.5px;cursor:pointer;user-select:none}
+.tabs-row{display:flex;gap:8px;align-items:center}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:2px;width:100%}
+.tab{display:inline-flex;align-items:center;white-space:nowrap;border:1px solid var(--line);background:var(--card2);color:#c9c9d4;border-radius:10px;padding:7px 12px;font-size:13.5px;cursor:pointer;user-select:none}
 .tab:hover{border-color:#4a4a57}
 .tab.on{border-color:#5a5b66;color:#fff;background:#2c2d36;font-weight:600}
 .tab .n{color:var(--dim);font-size:11.5px;margin-left:6px}
 .tab.on .n{color:#c9c9d4}
 .tab.add{border-style:dashed;color:var(--dim)}
 [data-theme="light"] .tab.add{color:#6a6a76}
+/* ручки перетаскивания: папки сортируются по вкладкам, задачи — внутри папки */
+.tab .h{color:#5e5f6b;font-size:12px;line-height:1;letter-spacing:-1px;margin:-2px 6px -2px -4px;padding:3px 1px;cursor:grab;touch-action:none;border-radius:4px}
+.tab .h:hover{color:var(--txt)}
+[data-theme="light"] .tab .h{color:#a5a5b0}
+[data-theme="light"] .tab .h:hover{color:#16161c}
+.tab.dragging{opacity:.92;border-color:#6a6b78;box-shadow:0 12px 28px rgba(0,0,0,.55);position:relative;z-index:30;cursor:grabbing}
+.drag-h{flex:0 0 auto;display:flex;align-items:center;color:#4c4d59;font-size:13px;line-height:1;letter-spacing:-2px;padding:0 1px;margin-top:2px;cursor:grab;touch-action:none;user-select:none}
+.drag-h:hover{color:var(--txt)}
+[data-theme="light"] .drag-h{color:#b0b0bb}
+[data-theme="light"] .drag-h:hover{color:#16161c}
+.task.dragging{box-shadow:0 12px 28px rgba(0,0,0,.55);border-color:#6a6b78;position:relative;z-index:30}
+.task .cb,.task .drag-h{cursor:grab}
+.dragging-now{user-select:none;cursor:grabbing}
+.dragging-now .tab,.dragging-now .task{cursor:grabbing}
 .grp-body .empty{padding:16px 6px;font-size:13px}
 .grp-rename{padding:0 14px 12px;display:flex;gap:8px;flex-wrap:wrap}
 .grp-rename input{flex:1 1 160px}
@@ -145,6 +158,9 @@ details[open] summary{margin-bottom:10px}
   .grp-name{font-size:15px;flex:1 1 100px}
   .grp-prog{font-size:11.5px}
   .grp-bar{display:none}
+  /* ручки перетаскивания крупнее — пальцем */
+  .tab .h{font-size:13px;padding:4px 3px;margin:-3px 5px -3px -3px}
+  .drag-h{font-size:15px;padding:2px 5px;margin-left:-3px}
 }
 </style>
 </head>
@@ -396,6 +412,10 @@ function matches(t){
 function sortTasks(a, b){
   const doneA = a.status === "done" ? 1 : 0, doneB = b.status === "done" ? 1 : 0;
   if(doneA !== doneB) return doneA - doneB;
+  /* ручной порядок перетаскиванием; задачи без pos (новые) — сверху */
+  const pa = typeof a.pos === "number", pb = typeof b.pos === "number";
+  if(pa && pb && a.pos !== b.pos) return a.pos - b.pos;
+  if(pa !== pb) return pa ? 1 : -1;
   return (b.createdAt || "").localeCompare(a.createdAt || "");
 }
 
@@ -415,6 +435,7 @@ function taskCard(t, withTrack){
   const stOpts = STATUSES.map(s =>
     '<option value="' + s.id + '"' + (t.status === s.id ? " selected" : "") + ">" + s.title + "</option>").join("");
   return '<div class="task' + (done ? " done" : "") + (t.status === "waiting" ? " waiting" : "") + '" data-id="' + t.id + '">' +
+    (withTrack ? "" : '<div class="drag-h" data-drag="task" title="Перетащить задачу" aria-label="Перетащить задачу">⠿</div>') +
     '<div class="cb' + (done ? " on" : "") + '" data-act="toggle" title="Отметить выполнение"><span>' + (done ? "✓" : "") + "</span></div>" +
     '<div class="body">' +
       '<div class="title">' + esc(t.title) + "</div>" +
@@ -450,7 +471,9 @@ function renderTabs(){
   const html = allGroups().map(g => {
     const all = groupTasks(g);
     const done = all.filter(t => t.status === "done").length;
+    const movable = g.id !== ALL_TAB && g.id !== "";
     return '<div class="tab' + (g.id === activeTrack ? " on" : "") + '" data-tab="' + g.id + '">' +
+      (movable ? '<span class="h" data-drag="track" title="Перетащить папку" aria-label="Перетащить папку">⠿</span>' : "") +
       esc(g.name) + '<span class="n">' + done + "/" + all.length + "</span></div>";
   }).join("");
   document.getElementById("tabs").innerHTML = html + '<div class="tab add" data-tab-add="1">＋ Папка</div>';
@@ -728,11 +751,99 @@ function applyTheme(t){
 }
 function toggleTheme(){ applyTheme(currentTheme() === "light" ? "dark" : "light"); }
 
+/* ---------- перетаскивание: папки и задачи ---------- */
+
+let drag = null;
+
+function dragTabs(){
+  return Array.from(document.querySelectorAll("#tabs .tab[data-tab]"))
+    .filter(el => el.dataset.tab !== ALL_TAB && el.dataset.tab !== "");
+}
+
+/* соседи для перетаскивания задачи — только её группа: невыполненные / выполненные */
+function dragTasks(el){
+  const body = el.closest(".grp-body");
+  if(!body) return [];
+  const done = el.classList.contains("done");
+  return Array.from(body.querySelectorAll(".task")).filter(x => x.classList.contains("done") === done);
+}
+
+/* ставим el перед/после ближайшего соседа по координатам указателя */
+function placeNear(list, el, x, y){
+  let best = null, bd = Infinity;
+  list.forEach(s => {
+    if(s === el) return;
+    const r = s.getBoundingClientRect();
+    const dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+    const d = dx * dx + dy * dy;
+    if(d < bd){ bd = d; best = s; }
+  });
+  if(!best) return false;
+  const r = best.getBoundingClientRect();
+  /* ниже нижней кромки — после, выше верхней — перед, иначе по горизонтали */
+  const after = y > r.bottom ? true : (y < r.top ? false : x > r.left + r.width / 2);
+  const parent = best.parentNode;
+  if(!parent) return false;
+  const next = after ? best.nextSibling : best;
+  if(next === el) return false;
+  parent.insertBefore(el, next);
+  return true;
+}
+
+function finishDrag(){
+  if(!drag) return;
+  const kind = drag.kind, el = drag.el, moved = drag.moved;
+  drag = null;
+  el.classList.remove("dragging");
+  document.body.classList.remove("dragging-now");
+  if(!moved) return;
+  if(kind === "track"){
+    const ids = dragTabs().map(t => t.dataset.tab);
+    state.tracks.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+    fillSelects();
+  } else {
+    const ids = Array.from(document.querySelectorAll("#groups .grp-body .task")).map(t => t.dataset.id);
+    ids.forEach((id, i) => { const t = state.tasks.find(x => x.id === id); if(t) t.pos = i; });
+  }
+  touch();
+}
+
+function initDrag(){
+  document.addEventListener("pointerdown", e => {
+    const h = e.target.closest("[data-drag]");
+    if(!h || drag) return;
+    if(e.button != null && e.button !== 0) return;
+    const kind = h.dataset.drag;
+    const el = kind === "track" ? h.closest(".tab[data-tab]") : h.closest(".task");
+    if(!el) return;
+    if(kind === "track" && (el.dataset.tab === ALL_TAB || el.dataset.tab === "")) return;
+    /* в «Все папки» порядок задаётся папками — там не перетаскиваем */
+    if(kind === "task" && activeTrack === ALL_TAB) return;
+    e.preventDefault();
+    drag = {kind: kind, el: el, id: e.pointerId, moved: false};
+    el.classList.add("dragging");
+    document.body.classList.add("dragging-now");
+    try { h.setPointerCapture(e.pointerId); } catch(_){}
+  }, {passive: false});
+
+  document.addEventListener("pointermove", e => {
+    if(!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    const list = drag.kind === "track" ? dragTabs() : dragTasks(drag.el);
+    if(placeNear(list, drag.el, e.clientX, e.clientY)) drag.moved = true;
+  }, {passive: false});
+
+  const stop = e => { if(drag && e.pointerId === drag.id) finishDrag(); };
+  document.addEventListener("pointerup", stop);
+  document.addEventListener("pointercancel", stop);
+}
+
 function init(){
   applyTheme(currentTheme());
   load();
   fillSelects();
   render();
+  initDrag();
 
   document.getElementById("ghGist").value = getGistId();
   if(getToken()){
