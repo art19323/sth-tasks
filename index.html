@@ -802,8 +802,22 @@ function finishDrag(){
     state.tracks.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
     fillSelects();
   } else {
+    /* порядок в DOM → pos; скрытые фильтром задачи сохраняют свои места */
+    const gid = currentGroup().id;
     const ids = Array.from(document.querySelectorAll("#groups .grp-body .task")).map(t => t.dataset.id);
-    ids.forEach((id, i) => { const t = state.tasks.find(x => x.id === id); if(t) t.pos = i; });
+    const byId = id => state.tasks.find(t => t.id === id);
+    const ordered = state.tasks.filter(t => (t.track || "") === gid).sort(sortTasks);
+    const vis = new Set(ids);
+    const rest = ordered.filter(t => !vis.has(t.id));
+    const slots = [];
+    ordered.forEach((t, i) => { if(vis.has(t.id)) slots.push(i); });
+    const result = [];
+    let vi = 0;
+    for(let i = 0; i < ordered.length; i++){
+      if(slots.indexOf(i) >= 0) result.push(byId(ids[vi++]) || ordered[i]);
+      else result.push(rest.shift());
+    }
+    result.forEach((t, i) => { if(t) t.pos = i; });
   }
   touch();
 }
